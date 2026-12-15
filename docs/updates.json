@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "display_version": "1.1.34",
-  "changelog": "Reduces unnecessary dashboard rendering while keeping live traffic readings and interactive animations.",
+  "display_version": "1.1.35",
+  "changelog": "Windows only. Reduces dashboard CPU work by removing continuous wallpaper animation and mouse-triggered redraws. Live traffic readings remain enabled.",
   "windows": {
-    "version": "1.1.34",
-    "url": "https://github.com/III85III/ONYX/releases/download/v1.1.34/ONYX-VPN-Setup.exe",
+    "version": "1.1.35",
+    "url": "https://github.com/III85III/ONYX/releases/download/v1.1.35/ONYX-VPN-Setup.exe",
     "size": 41551360,
-    "sha256": "e256cad83f8c0c4c1c7ec895c9dffe10a1772de317bf9335c2f8816f23262945"
+    "sha256": "f4783ee354ced218160ba38a75ccc39a3f88da788f0c63e6bed3701a4d2c8159"
   },
   "android": {
     "version": "1.1.34",

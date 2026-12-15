@@ -628,7 +628,7 @@
 
       box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
 
-      animation: pulseDot 2.4s ease-in-out infinite;
+      animation: var(--pulse-animation, pulseDot 2.4s ease-in-out infinite);
 
     }
 
@@ -2128,6 +2128,9 @@
 
 
 
+    const staticWallpaper = location.hostname === 'onyx.local';
+    if (staticWallpaper) document.documentElement.style.setProperty('--pulse-animation', 'none');
+
     class LuxuryChronometerCanvas {
 
       constructor(canvas) {
@@ -2210,17 +2213,17 @@
 
         const ctx = this.ctx, w = this.width, h = this.height, cx = w * 0.5, cy = h * 0.52;
 
-        this.lerpColor(this.currentBg, this.targetTheme.bgDeep, 0.08);
+        this.lerpColor(this.currentBg, this.targetTheme.bgDeep, (staticWallpaper ? 1 : 0.08));
 
-        this.lerpColor(this.currentPrimary, this.targetTheme.accentPrimary, 0.08);
+        this.lerpColor(this.currentPrimary, this.targetTheme.accentPrimary, (staticWallpaper ? 1 : 0.08));
 
-        this.lerpColor(this.currentSecondary, this.targetTheme.accentSecondary, 0.08);
+        this.lerpColor(this.currentSecondary, this.targetTheme.accentSecondary, (staticWallpaper ? 1 : 0.08));
 
-        this.zenBlend += ((this.isZen ? 1 : 0) - this.zenBlend) * 0.11;
+        this.zenBlend += ((this.isZen ? 1 : 0) - this.zenBlend) * (staticWallpaper ? 1 : 0.11);
 
-        this.activeBlend += ((this.connMode === 'active' ? 1 : 0) - this.activeBlend) * 0.08;
+        this.activeBlend += ((this.connMode === 'active' ? 1 : 0) - this.activeBlend) * (staticWallpaper ? 1 : 0.08);
 
-        this.connectBlend += ((this.connMode === 'connecting' ? 1 : 0) - this.connectBlend) * 0.12;
+        this.connectBlend += ((this.connMode === 'connecting' ? 1 : 0) - this.connectBlend) * (staticWallpaper ? 1 : 0.12);
 
 
 
@@ -3110,6 +3113,7 @@
 
         if (isZen) { setZen(false); return; }
 
+        if (staticWallpaper) return;
         wallpaper.spawnRipple(e.clientX, e.clientY);
         wakeAnimation(25);
 
@@ -3331,6 +3335,10 @@
       let idleFramesLeft = 25;
 
       function wakeAnimation(count = 20) {
+        if (staticWallpaper) {
+          if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+          return;
+        }
         idleFramesLeft = Math.max(idleFramesLeft, count);
         if (!frame && !timer && !document.hidden) {
           lastDraw = performance.now();
@@ -3344,6 +3352,7 @@
         const dt = lastDraw ? Math.min(0.08, (now - lastDraw) / 1000) : 0;
         lastDraw = now;
         wallpaper.render(now * 0.001, dt);
+        if (staticWallpaper) return;
 
         const connecting = connState === 'connecting';
         if (idleFramesLeft > 0) idleFramesLeft--;
@@ -3364,7 +3373,7 @@
         if (!document.hidden) wakeAnimation(25);
       }
 
-      window.addEventListener('mousemove', (e) => {
+      if (!staticWallpaper) window.addEventListener('mousemove', (e) => {
         wallpaper.mousePos.x = e.clientX;
         wallpaper.mousePos.y = e.clientY;
         wakeAnimation(6);
