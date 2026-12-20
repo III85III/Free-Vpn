@@ -42,4 +42,3 @@ if($exe -eq $repaired){throw 'Unexpected reuse of corrupted installation'}
 $t.GetMethod('Verify',$flags).Invoke($null,[string[]]@((Split-Path $repaired)))
 "PASS: UAC request, simulated fresh install, repair, cancellation, timeout, tamper rejection and recovery."
 "Live service pipe accessible to current user: "+$t.GetMethod('Ready',$flags).Invoke($null,@())
-
