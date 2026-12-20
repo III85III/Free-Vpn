@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("ONYX VPN")]
 [assembly: AssemblyTitle("ONYX VPN Setup")]
-[assembly: AssemblyFileVersion("1.1.35.0")]
+[assembly: AssemblyFileVersion("1.1.36.0")]
 
 internal static class Setup {
     static readonly string Programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
@@ -28,6 +28,7 @@ internal static class Setup {
                     if (entry.Name != "") entry.ExtractToFile(path);
                 }
             }
+            TunnelSetup.Verify(staging);
             string version = AssemblyName.GetAssemblyName(Path.Combine(staging,"onyx_vpn.exe")).Version.ToString(3);
             foreach (var name in new[]{"interface/index.html","interface/tailwind.css","interface/icon.png","core/onyx-core.exe","WebView2Loader.dll"})
                 if (!File.Exists(Path.Combine(staging,name))) throw new InvalidDataException("Incomplete package.");
@@ -76,20 +77,26 @@ internal static class Setup {
 
     [STAThread]
     static int Main() {
+        string exe;
         try {
-            foreach (var p in Process.GetProcessesByName("onyx_vpn")) {
-                try {
-                    if (p.Id != Process.GetCurrentProcess().Id) {
-                        p.Kill();
-                        p.WaitForExit(3000);
-                    }
-                } catch { }
-            }
-
-            string exe = Install(Path.Combine(Programs, "ONYX", "Versions"));
+            exe = Install(Path.Combine(Programs, "ONYX", "Versions"));
             Link(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), exe);
             Link(Environment.GetFolderPath(Environment.SpecialFolder.Programs), exe);
 
+            // Never terminate a running VPN or a different user's session.
+            try {
+                using (var running = System.Threading.Mutex.OpenExisting(@"Local\ONYX-VPN-" + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value)) {
+                    MessageBox.Show("ONYX is installed. Exit the running copy from the tray, then open ONYX VPN from the new shortcut.", "ONYX VPN");
+                    return 0;
+                }
+            } catch (System.Threading.WaitHandleCannotBeOpenedException) { }
+            string installedRoot=Path.GetDirectoryName(exe);
+            try {
+                TunnelSetup.Ensure(installedRoot,false);
+            } catch (Exception failure) {
+                MessageBox.Show("ONYX was installed for this user. System tunnel setup is incomplete. " + failure.Message,
+                    "ONYX VPN",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            }
             string[] candidateDirs = {
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ONYX VPN", "user-data"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "III85III VPN", "user-data"),
@@ -102,7 +109,7 @@ internal static class Setup {
                 } catch { }
             }
 
-            Process.Start(new ProcessStartInfo(exe) {
+            Process.Start(new ProcessStartInfo(exe, "--after-setup") {
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(exe)
             });

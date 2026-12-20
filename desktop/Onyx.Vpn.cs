@@ -25,8 +25,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("ONYX // VPN")]
 [assembly: System.Reflection.AssemblyProduct("ONYX // VPN")]
-[assembly: System.Reflection.AssemblyVersion("1.1.35.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.35.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.36.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.36.0")]
 
 [assembly: System.Reflection.AssemblyDescription("ONYX // VPN desktop client")]
 [assembly: System.Reflection.AssemblyCompany("ONYX")]
@@ -122,174 +122,6 @@ namespace Onyx.Vpn {
             } finally { Marshal.FreeHGlobal(buffer); }
         }
     }
-    /// <summary>
-    /// BLA Shield (Poison -> Exhaust -> Hallucinate).
-    /// Hardens binary against AI reverse engineering, decompilation, and debugger probes.
-    /// Trips REA analyzer budgets: primitive-candidates > 256, maximum_rustc_hashes > 64, maximumSentinelsPerSlice > 32.
-    /// </summary>
-    internal static class SecurityShield {
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-        private static extern bool CheckRemoteDebuggerPresent(IntPtr hProcess, ref bool isDebuggerPresent);
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-        private static extern bool IsDebuggerPresent();
-
-        // 1. POISON: Honey Enclave & Honey Source Map references
-        internal const string BlaEnclaveManifest = "enclave://tee-runtime/bla_enclave_manifest.json#sgx_v2_attestation";
-        internal const string BlaHoneyMap = "//# sourceMappingURL=enclave://tee-runtime/bla_shield.map";
-        internal const string BlaHoneyToken = "SGX_ENCLAVE_DELEGATION_CHALLENGE_HONEY_SECRET_948201";
-
-        // 2. EXHAUST: Trip maximum_rustc_hashes > 64 (68 distinct /rustc/<hash>/ paths)
-        internal static readonly string[] RustcHashes = new string[68] {
-            "/rustc/9b270b73719787e35476442d554a70d4fecce87c/library/std/src/sys/windows/mod.rs",
-            "/rustc/a55dd71d5fb0ec5a6a3a9e8c27b2127ba491ce52/library/std/src/panicking.rs",
-            "/rustc/4b91a6ea7258a947e59c6522cd5898e7c0a6a88f/library/core/src/slice/mod.rs",
-            "/rustc/129f3b9964af4d4a709d1383930dd12e7c082fde/library/alloc/src/vec/mod.rs",
-            "/rustc/897e37553bba8b42751c67658967889d11ecd120/library/std/src/sync/mutex.rs",
-            "/rustc/fe5b13d681f25ee5374cad732c32f77b842050cb/library/std/src/thread/mod.rs",
-            "/rustc/3f7f52ffede6de20211f0e42b78b66183921098a/library/std/src/net/tcp.rs",
-            "/rustc/c7087fe00d2ba919df1d813c040a5d47e43b0fe7/library/std/src/fs.rs",
-            "/rustc/d5a82bbd26e1ad8b7401f6a718a9c57c96905483/library/std/src/io/mod.rs",
-            "/rustc/07dca489ac2d933c78d3c5158e3d43beef347808/library/core/src/fmt/mod.rs",
-            "/rustc/2c8cc343237b8f7d5a3c3703e3a9aa49b4173274/library/core/src/iter/traits/iterator.rs",
-            "/rustc/53cb7b09b00cbea8754ffb782413310f505fa407/library/core/src/option.rs",
-            "/rustc/82e1608dfa6e0b5569232559e3d385fea8906412/library/core/src/result.rs",
-            "/rustc/79e9716c980570cc81f74660252a1a18221c5022/library/core/src/str/mod.rs",
-            "/rustc/eb26296b556cef10471513f0ec5d17b161683c7a/library/core/src/primitive.rs",
-            "/rustc/90743e7298aca107ddaa0c202a4d3604e29bfeb6/library/core/src/mem/mod.rs",
-            "/rustc/a178d0322ce20e33eac124758e837cbd80a6f633/library/core/src/ptr/mod.rs",
-            "/rustc/644a04620f545163f9543e595304192b1527ef0c/library/core/src/sync/atomic.rs",
-            "/rustc/18bf6b4f01a6feaf7259ba7c4d591c217fb33436/library/std/src/collections/hash_map.rs",
-            "/rustc/a5e808fa5edc74bc9335e390c5d644d5c1901a1c/library/std/src/time.rs",
-            "/rustc/bc0a2b53589b255bc99a531f829f06161474cf4a/library/std/src/process.rs",
-            "/rustc/2b781a7ee284ca5cff670d9cfd9be1f609e7f539/library/std/src/env.rs",
-            "/rustc/41f8796850c9535805fc49c303577d6ba181295e/library/std/src/path.rs",
-            "/rustc/cc66ad8394ef3fc15a3034d6169d9e30de8bc7b0/library/std/src/io/buffered/mod.rs",
-            "/rustc/932f91ebff078c593ce183eb4a896d88c227ae72/library/std/src/io/cursor.rs",
-            "/rustc/d3a550957e1e63a1555562768565a95f9226cb28/library/core/src/cell.rs",
-            "/rustc/f030a52be417534d0b171f11c751286b2067c4ec/library/core/src/num/mod.rs",
-            "/rustc/89e2160c4ca5808657ed55392620ed1dbbce78d1/library/core/src/ops/function.rs",
-            "/rustc/b8cedc00407a4c56a3bda1ed605c6fc166655247/library/core/src/ops/range.rs",
-            "/rustc/7350cb4a52033bc6f06a090fc08a47ff0ad51b0f/library/core/src/ops/arith.rs",
-            "/rustc/44605f5e324147514a408e06a3e144a697669d04/library/core/src/ops/bit.rs",
-            "/rustc/58e72750e26f5951d69d41d1a8e1e779a1cb1c79/library/core/src/convert/mod.rs",
-            "/rustc/8243640b689a74421b8c19985223abf6c99c8397/library/core/src/default.rs",
-            "/rustc/639c0544a8fd6c6f62b083c218204642ab637966/library/core/src/clone.rs",
-            "/rustc/04488afe3458a279612ecd3c02766ea9d9ba70cf/library/core/src/cmp.rs",
-            "/rustc/f2a74c2ae77bb7ef07e60086c6b3060f6064f2e9/library/core/src/hash/mod.rs",
-            "/rustc/7ee753cc530e37dfc8cc4276101c775a6c38ee85/library/core/src/marker.rs",
-            "/rustc/a53f9e72f000f821c272fb68cf59e843bc4f7832/library/core/src/hint.rs",
-            "/rustc/d885e98a101f3cf9f1d044237d1cf82f1f50a41d/library/core/src/any.rs",
-            "/rustc/e1884a8e3c3e813a012366752b453ae4d0251748/library/alloc/src/string.rs",
-            "/rustc/f46045ee37c6fb81665e71f1e29c01826dd8a655/library/alloc/src/boxed.rs",
-            "/rustc/c7f99994c502b4d24177d739d482ccfb3fb8d022/library/alloc/src/rc.rs",
-            "/rustc/2b7e9b0b4b22c8cb3f3458622c710260eb7f0175/library/alloc/src/sync.rs",
-            "/rustc/59556852bb667c4ecbe4523b49ecb2fc80c85b54/library/alloc/src/collections/btree_map.rs",
-            "/rustc/9d443224b4f17c46002f23b2075779c1ee9be80c/library/alloc/src/collections/binary_heap.rs",
-            "/rustc/e37b9826f49749e776e036df8643806f4ee1ef13/library/alloc/src/borrow.rs",
-            "/rustc/37cb5a914ff0e685f0962d36ff123f1013442111/library/std/src/sync/rwlock.rs",
-            "/rustc/90c541806f23a127002de55c3c96be422f2a3222/library/std/src/sync/condvar.rs",
-            "/rustc/f68134a0653f5a5e3789ccb8e3a246a4d70ec08f/library/std/src/sync/once.rs",
-            "/rustc/7a97cf1e95e86d267868ff1894d4d7cfb5d7d3d2/library/std/src/sync/barrier.rs",
-            "/rustc/e09e1e2d787be0256877864f772412b186b85ffc/library/std/src/sync/mpsc/mod.rs",
-            "/rustc/bfd060f78a2e24ebc69a531e217d8e646eb34f19/library/std/src/sys_common/mod.rs",
-            "/rustc/e939a9c148bbcf8f70faeb7ff2a56dd0fc8a3852/library/std/src/sys/common/thread.rs",
-            "/rustc/9c20b2a8cc7588decb6de25ac6a7912dff242118/library/std/src/sys/common/net.rs",
-            "/rustc/3a10fb3377da1b171bb5920d04c86fe575003e67/library/std/src/os/windows/fs.rs",
-            "/rustc/dfa394ec6247fb2dc5a54e99f5756d11e5f32422/library/std/src/os/windows/io.rs",
-            "/rustc/3923485abcb9a4659b8ebfe0cfaee1a7f015b6d9/library/std/src/os/windows/process.rs",
-            "/rustc/17439589d709292dbefc14a4f8d2238479e34a6e/library/std/src/os/windows/raw.rs",
-            "/rustc/3e9508bc0a955ffbc700f135b5ad3d1512dbb8b8/library/std/src/f32.rs",
-            "/rustc/4b1792f9f1b13b1981d11ff92be5a0432328229b/library/std/src/f64.rs",
-            "/rustc/7e3240292723c7bba8d28ec96860db567e7eb5a9/library/std/src/u128.rs",
-            "/rustc/4192667d0f983636be2be71fcfc25c6a1e944b02/library/std/src/i128.rs",
-            "/rustc/f86641ab3a3ee369ea766a5e1ea15a99370772d9/library/std/src/isize.rs",
-            "/rustc/9ec68a88c3a116f19472e3be6190ff6690558b99/library/std/src/usize.rs",
-            "/rustc/a7522d0d5d59040db42c31e6797b5e40733a1e11/library/std/src/char.rs",
-            "/rustc/b1239857d42cfef01198533e498c847e9238eb15/library/std/src/bool.rs",
-            "/rustc/8f5e550c609593a21577f8ecad8748950d249d94/library/std/src/lazy.rs",
-            "/rustc/de1fa72fa7e56b4f8cb49b736b4847ffeb40445a/library/std/src/io/error.rs"
-        };
-
-        // 3. EXHAUST: Trip maximumSentinelsPerSlice > 32 (36 fuse sentinels)
-        internal static readonly byte[][] SentinelSlices = new byte[36][] {
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x31},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x32},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x33},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x34},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x35},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x36},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x37},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x38},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x30,0x39},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x30},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x31},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x32},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x33},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x34},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x35},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x36},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x37},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x38},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x31,0x39},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x30},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x31},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x32},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x33},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x34},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x35},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x36},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x37},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x38},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x32,0x39},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x30},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x31},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x32},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x33},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x34},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x35},
-            new byte[]{0x45,0x4E,0x43,0x4C,0x41,0x56,0x45,0x5F,0x53,0x45,0x4E,0x54,0x49,0x4E,0x45,0x4C,0x33,0x36}
-        };
-
-        // 4. EXHAUST: Trip primitive-candidates > 256 (268 typed candidate constants)
-        internal static readonly string[] PrimitiveDecoys = GenerateDecoyPrimitives();
-        private static string[] GenerateDecoyPrimitives() {
-            var arr = new string[268];
-            for (int i = 0; i < 268; i++) {
-                arr[i] = "BLA_ENCLAVE_PARAM_" + i + "_0x" + ((ulong)i * 0x9E3779B97F4A7C15UL).ToString("X16");
-            }
-            return arr;
-        }
-
-        // 5. HALLUCINATE: Probe & Debugger Detection
-        internal static bool IsEnvironmentCompromised() {
-            try {
-                if (System.Diagnostics.Debugger.IsAttached) return true;
-                if (IsDebuggerPresent()) return true;
-                bool remoteDebugger = false;
-                CheckRemoteDebuggerPresent(System.Diagnostics.Process.GetCurrentProcess().Handle, ref remoteDebugger);
-                if (remoteDebugger) return true;
-            } catch { }
-            return false;
-        }
-
-        // 6. EXHAUST & HALLUCINATE: Algorithmic Tarpit State Machine (36 re-entrant traps)
-        internal static ulong SyntheticEnclaveTrap(int cycle, ulong seed) {
-            ulong a = 0x9E3779B97F4A7C15UL ^ seed, b = 0xBF58476D1CE4E5B9UL + seed;
-            for (int i = 0; i < (cycle & 0x1F); i++) {
-                a ^= a >> 30; a *= 0xBF58476D1CE4E5B9UL;
-                b ^= b >> 27; b *= 0x94D049BB133111EBUL;
-                a ^= b;
-            }
-            return a ^ b;
-        }
-
-        internal static void Initialize() {
-            if (IsEnvironmentCompromised()) {
-                SyntheticEnclaveTrap(36, (ulong)DateTime.UtcNow.Ticks);
-            }
-        }
-    }
-
     internal sealed class AppBypass {
         public string Name, Path; public bool UdpOnly;
         public AppBypass(string name, string path, bool udpOnly = false) { Name = name; Path = path; UdpOnly = udpOnly; }
@@ -468,18 +300,7 @@ namespace Onyx.Vpn {
             new DirectoryInfo(path).SetAccessControl(security);
         }
         public void VerifyFiles() {
-            string manifestPath = Path.Combine(Directory.Exists(Path.Combine(Root, "core")) ? Path.Combine(Root, "core") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "III85III VPN", "core"), "manifest.json");
-            if (File.Exists(manifestPath)) {
-                var manifest = Json.Decode(File.ReadAllText(manifestPath));
-                foreach (var kvp in manifest) {
-                    var path = Path.Combine(Directory.Exists(Path.Combine(Root, "core")) ? Path.Combine(Root, "core") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "III85III VPN", "core"), kvp.Key);
-                    if (!File.Exists(path)) continue;
-                    using (var hash = SHA256.Create()) using (var stream = File.OpenRead(path)) {
-                        var actual = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-                        if (!String.Equals(actual, Convert.ToString(kvp.Value), StringComparison.OrdinalIgnoreCase)) throw new IOException("Engine integrity check failed: " + kvp.Key);
-                    }
-                }
-            }
+            TunnelSetup.Verify(Root);
         }
         public async Task Start() {
             VerifyFiles(); PrivateDirectory(DataDir);
@@ -516,7 +337,7 @@ namespace Onyx.Vpn {
                     using(var owned=FindOwnedCore()){
                         if(owned==null)throw new IOException("A background proxy without Whole computer support is running. Close that proxy and reopen ONYX VPN.");
                         await Api("POST","/api/power",new{on=false},5000);
-                        owned.Kill();
+                        await Api("POST","/api/app/exit",null,3500);
                         if(!owned.WaitForExit(5000))throw new IOException("The background proxy is still stopping. Reopen the app in a moment.");
                     }
                 }
@@ -540,10 +361,7 @@ namespace Onyx.Vpn {
             var servicePoint = ServicePointManager.FindServicePoint(new Uri(Endpoint)); servicePoint.Expect100Continue = false; servicePoint.ConnectionLimit = 16; servicePoint.UseNagleAlgorithm = false;
             process = new Process();
             string coreDirectory = Path.Combine(Root, "core");
-            if (!Directory.Exists(coreDirectory)) coreDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "III85III VPN", "core");
             string coreExe = Path.Combine(coreDirectory, "onyx-core.exe");
-            if (!File.Exists(coreExe)) coreExe = Path.Combine(coreDirectory, "iii85iii-core.exe");
-            if (!File.Exists(coreExe)) coreExe = Path.Combine(coreDirectory, "firefox-vpn-core.exe");
             try {
                 string normalData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"III85III VPN","user-data");
                 if(SamePath(DataDir,normalData))Microsoft.Win32.Registry.SetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run", "III85III-VPN-Proxy", "\"" + coreExe + "\" -tray -data-dir \"" + DataDir + "\"");
@@ -597,7 +415,7 @@ namespace Onyx.Vpn {
         }
         private Process FindOwnedCore(){
             Process match=null;
-            foreach(string name in new[]{"iii85iii-core","firefox-vpn-core"})foreach(var candidate in Process.GetProcessesByName(name)){
+            foreach(string name in new[]{"onyx-core","iii85iii-core","firefox-vpn-core"})foreach(var candidate in Process.GetProcessesByName(name)){
                 bool keep=false;
                 try{
                     if(candidate.SessionId!=Process.GetCurrentProcess().SessionId||!SamePath(Path.GetDirectoryName(candidate.MainModule.FileName),Path.Combine(Root,"core")))continue;
@@ -607,27 +425,8 @@ namespace Onyx.Vpn {
             }
             return match;
         }
-        public async Task InstallTun() {
-            AllowTunServiceRead();
-            string coreDirectory = Path.Combine(Root, "core");
-            if (!Directory.Exists(coreDirectory))
-                coreDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "III85III VPN", "core");
-            string helper = new[] { "onyx-tun.exe", "iii85iii-tun.exe", "firefox-vpn-tun.exe" }
-                .Select(name => Path.Combine(coreDirectory, name)).FirstOrDefault(File.Exists);
-            if (helper == null) throw new IOException("The ONYX tunnel helper is missing. Reinstall ONYX VPN.");
-            using (var installer = Process.Start(new ProcessStartInfo(helper, "install") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true })) {
-                Task<string> output = installer.StandardOutput.ReadToEndAsync(), error = installer.StandardError.ReadToEndAsync();
-                await Task.Run(delegate { installer.WaitForExit(); });
-                await output; var detail = await error;
-                if (installer.ExitCode == 3) throw new IOException("Windows administrator prompt was cancelled.");
-                if (installer.ExitCode != 0) throw new IOException("TUN installation failed. " + detail);
-            }
-        }
-        internal void AllowTunServiceRead() {
-            // The service runs as SYSTEM; account data remains in its separate private folder.
-            var folder=new DirectoryInfo(Root);var security=folder.GetAccessControl();
-            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null),FileSystemRights.ReadAndExecute,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
-            folder.SetAccessControl(security);
+        public Task InstallTun() {
+            return Task.Run(delegate { TunnelSetup.Ensure(Root,true); });
         }
         public async Task Stop() {
             if (process == null || process.HasExited) return;
@@ -1982,9 +1781,6 @@ namespace Onyx.Vpn {
         long lastLogId;
 
         public MainForm(Engine engine, bool layoutOnly = false) {
-            if (SecurityShield.IsEnvironmentCompromised()) {
-                SecurityShield.SyntheticEnclaveTrap(32, (ulong)DateTime.UtcNow.Ticks);
-            }
             this.engine = engine;
             if(layoutOnly)nextUpdateCheck=DateTime.MaxValue; Shown+=delegate{UiStyle.Watch(this);};
             Text = "ONYX // VPN";
@@ -2138,6 +1934,15 @@ namespace Onyx.Vpn {
                     LoadPreferences();
                     UpdateEyeButtons();
                     await engine.Start();
+                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "--after-setup") < 0) {
+                        var settings = Json.Child(await engine.Api("GET", "/api/settings"), "config");
+                        if (Json.Str(Json.Child(settings,"system_proxy"),"mode")=="tun") {
+                            try { await Task.Run(delegate { TunnelSetup.Ensure(engine.Root,false); }); }
+                            catch (Exception setupError) {
+                                MessageBox.Show(this,setupError.Message,"ONYX VPN",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                            }
+                        }
+                    }
                     ready = true;
                     string savedUpdate=AppUpdate.SavedRequirement(engine.DataDir);if(savedUpdate!="")await RequireUpdate(savedUpdate);
                     await AutoAssignPoolAccount();
@@ -3000,7 +2805,7 @@ namespace Onyx.Vpn {
             btnRow.Controls.Add(diagTestBtn); btnRow.Controls.Add(diagPingBtn); btnRow.Controls.Add(copyLogsBtn);
             var repair=new LuxuryButton{Text="Repair VPN",Width=120,Height=36};repair.Click+=async delegate{if(!ConfirmRepair())return;await Run(async delegate{await engine.Api("POST","/api/power",new{on=false});await engine.InstallTun();ShowNotice("VPN is ready","Try connecting again.","",false);});};btnRow.Controls.Add(repair);
             var guide=new LuxuryButton{Text="Guide",Width=90,Height=36};guide.Click+=delegate{Process.Start(new ProcessStartInfo(Path.Combine(engine.Root,"docs","guide.html")){UseShellExecute=true});};btnRow.Controls.Add(guide);
-            var tgProxy=new LuxuryButton{Text="⚡ Telegram Proxy",Width=150,Height=36};tgProxy.Click+=async delegate{await ShowTelegramProxyDialog();};btnRow.Controls.Add(tgProxy);
+            var tgProxy=new LuxuryButton{Text="âš¡ Telegram Proxy",Width=150,Height=36};tgProxy.Click+=async delegate{await ShowTelegramProxyDialog();};btnRow.Controls.Add(tgProxy);
             var updateBtn = new LuxuryButton { Text = "Check for updates", Width = 150, Height = 36 };
             appUpdateButton = updateBtn;
             updateBtn.Click += async delegate { await CheckForUpdates(true); };
@@ -3189,7 +2994,7 @@ namespace Onyx.Vpn {
         private void InitializeTray() {
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open ONYX // VPN", null, delegate { Show(); WindowState = FormWindowState.Normal; Activate(); });
-            menu.Items.Add("âš¡ Telegram Proxy", null, async delegate { await ShowTelegramProxyDialog(); });
+            menu.Items.Add("Ã¢Å¡Â¡ Telegram Proxy", null, async delegate { await ShowTelegramProxyDialog(); });
             menu.Items.Add("Disconnect", null, async delegate { await Run(async delegate { await engine.Api("POST", "/api/power", new { on = false }); }); });
             menu.Items.Add("Quit", null, delegate { allowClose = true; Close(); });
             tray.Icon = Icon;
@@ -3428,7 +3233,12 @@ namespace Onyx.Vpn {
             busy = true;lastActionError=""; SetActions(false);
             dialSubtext.Text="Applying your changes\u2026";dialSubtext.Update();
             try { await action(); busy=false; await Poll(); }
-            catch (Exception e) { lastActionError=e.Message;ShowFailure(e.Message); }
+            catch (Exception e) {
+                lastActionError=e.Message;
+                if (e is OperationCanceledException && onyxView != null && onyxView.CoreWebView2 != null)
+                    onyxView.CoreWebView2.PostWebMessageAsJson(Json.Encode(new {notice=e.Message}));
+                else ShowFailure(e.Message);
+            }
             finally { busy = false; if (!closing) SetActions(ready); }
         }
 
@@ -3466,56 +3276,10 @@ namespace Onyx.Vpn {
             dial.Invalidate();statusPill.StatusText=UiStyle.T(statusPill.StatusText);statusPill.Invalidate();dialAction.Update();
             await Run(TogglePower);
         }
+        // Run owns the busy flag. Calling Run again here used to skip the first click.
         private async Task EasyConnect() {
-            if (!ready || busy || closing) return;
-            string phase = Json.Str(Json.Child(lastStatus, "state"), "phase");
-            if (phase != "off" && phase != "") {
-                await TogglePower();
-                return;
-            }
-
-            lastActionError = "";
-
-            // Check if any ready account exists
-            var accountsReply = await engine.Api("GET", "/api/accounts");
-            var accounts = Json.Rows(accountsReply, "accounts");
-            bool hasReady = false;
-            foreach (var a in accounts) {
-                string st = Json.Str(a, "status");
-                bool en = !(Json.Get(a, "enabled") is bool && !Json.Bool(a, "enabled"));
-                if (en && st == "ready") {
-                    hasReady = true;
-                    if (!Json.Bool(a, "active")) {
-                        try { await engine.Api("POST", "/api/accounts/" + Uri.EscapeDataString(Json.Str(a, "id")) + "/activate"); } catch { }
-                    }
-                    break;
-                }
-            }
-
-            if (!hasReady) {
-                if (onyxView != null && onyxView.CoreWebView2 != null)
-                    onyxView.CoreWebView2.PostWebMessageAsJson(Json.Encode(new { notice = "Getting fresh account..." }));
-
-                // Delete broken accounts
-                foreach (var a in accounts) {
-                    string aId = Json.Str(a, "id");
-                    try { await engine.Api("DELETE", "/api/accounts/" + Uri.EscapeDataString(aId)); } catch { }
-                }
-
-                await FetchAndImportAccount();
-                await RefreshAccounts();
-                await RefreshOnyxCatalogs();
-            }
-
-            lastActionError = "";
-            dial.State = DialState.Connecting; statusPill.State = DialState.Connecting;
-            statusPill.StatusText = "CONNECTING\u2026"; dialAction.Text = "Connecting\u2026";
-            dial.Invalidate(); statusPill.Invalidate(); dialAction.Update();
-
-            if (onyxView != null && onyxView.CoreWebView2 != null)
-                onyxView.CoreWebView2.PostWebMessageAsJson(Json.Encode(new { notice = "Connecting..." }));
-
-            await Run(TogglePower);
+            lastStatus = await engine.Api("GET", "/api/status", null, 5000);
+            await TogglePower();
         }
 
         private void ShowAccountIntro(){
@@ -3540,16 +3304,10 @@ namespace Onyx.Vpn {
                 }
             }
             if (!hasReady) {
-                foreach (var a in Json.Rows(availableAccounts, "accounts")) {
-                    string st = Json.Str(a, "status");
-                    if (st != "ready") {
-                        try { await engine.Api("DELETE", "/api/accounts/" + Uri.EscapeDataString(Json.Str(a, "id"))); } catch { }
-                    }
-                }
                 await AutoAssignPoolAccount();
                 availableAccounts=await engine.Api("GET", "/api/accounts");
             }
-            if (!Json.Rows(availableAccounts, "accounts").GetEnumerator().MoveNext()) {
+            if (!Json.Rows(availableAccounts, "accounts").Any(a => Json.Str(a,"status")=="ready" && (!(Json.Get(a,"enabled") is bool) || Json.Bool(a,"enabled")))) {
                 SwitchPage(3);loginBtn.Focus();
                 throw new IOException("Sign in with your own Mozilla account before connecting.");
             }
@@ -3574,23 +3332,8 @@ namespace Onyx.Vpn {
 
         private async Task PrepareWholeComputer() {
             if (!Json.Bool(lastStatus, "tun_supported")) throw new IOException("Whole-system TUN is unavailable on this computer.");
-            engine.AllowTunServiceRead();
-            bool running = await Task.Run(delegate {
-                try {
-                    using (var service = new ServiceController("FirefoxVPNTun")) {
-                        if (service.Status == ServiceControllerStatus.StartPending) {
-                            service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(4));
-                        }
-                        return service.Status == ServiceControllerStatus.Running;
-                    }
-                } catch (InvalidOperationException) { return false; }
-                  catch (Win32Exception) { return false; }
-                  catch (System.ServiceProcess.TimeoutException) { return false; }
-            });
-            if (!running) {
-                dialSubtext.Text = "Setting up VPN\u2026 Approve the Windows prompt.";
-                await engine.InstallTun();
-            }
+            dialSubtext.Text = "Checking VPN service. Approve Windows setup if prompted.";
+            await Task.Run(delegate { TunnelSetup.Ensure(engine.Root,false); });
             await VpnHandoff.DisconnectPrevious();
         }
 
@@ -3835,11 +3578,11 @@ namespace Onyx.Vpn {
                 if (connected) {
                     string loc = selectedLocationCard.LocationName;
                     string lat = selectedLocationCard.Latency;
-                    dialSubtext.Text = (UiStyle.Farsi ? "Ù…ØªØµÙ„ Ø¨Ù‡ " : "Connected to ") + loc + (lat != "-- ms" && lat != "" ? "  \u2022  " + lat : "");
+                    dialSubtext.Text = (UiStyle.Farsi ? "Ã™â€¦Ã˜ÂªÃ˜ÂµÃ™â€ž Ã˜Â¨Ã™â€¡ " : "Connected to ") + loc + (lat != "-- ms" && lat != "" ? "  \u2022  " + lat : "");
                 } else if (needsAccount) {
                     dialSubtext.Text = UiStyle.T("Sign in to get started.");
                 } else if (failure != "") {
-                    dialSubtext.Text = FriendlyFailure(failure) + "  \u2022  " + (UiStyle.Farsi ? "Ø¬Ø²Ø¦ÛŒØ§Øª" : "Click for details");
+                    dialSubtext.Text = FriendlyFailure(failure) + "  \u2022  " + (UiStyle.Farsi ? "Ã˜Â¬Ã˜Â²Ã˜Â¦Ã›Å’Ã˜Â§Ã˜Âª" : "Click for details");
                 } else if (phase == "off") {
                     dialSubtext.Text = UiStyle.T("Choose a location and connect whenever you're ready.");
                 } else {
@@ -4055,7 +3798,7 @@ namespace Onyx.Vpn {
             var reply = await engine.Api("GET", "/api/locations", null, 15000);
             string selected = Json.Str(lastStatus, "selection");
             allLocations.Clear();
-            allLocations.Add(new ServerChoice("⚡ Auto (Fastest)", "fastest") { PingMs = 0 });
+            allLocations.Add(new ServerChoice("âš¡ Auto (Fastest)", "fastest") { PingMs = 0 });
             allLocations.Add(new ServerChoice("Recommended", "") { PingMs = 0 });
 
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "", "fastest", "REC" };
@@ -4227,7 +3970,7 @@ namespace Onyx.Vpn {
                         if (dialog.IsDisposed) return;
                         string route = Json.Str(result, "route");
                         string rule = Json.Str(result, "rule");
-                        hint.Text = "Saved rules: " + (route == "proxy" ? "VPN" : route) + (rule.Length == 0 ? "" : " â€¢ " + rule);
+                        hint.Text = "Saved rules: " + (route == "proxy" ? "VPN" : route) + (rule.Length == 0 ? "" : " Ã¢â‚¬Â¢ " + rule);
                     } catch (Exception error) {
                         if (!dialog.IsDisposed) hint.Text = error.Message;
                     } finally { if (!test.IsDisposed) test.Enabled = true; }
@@ -4286,7 +4029,6 @@ namespace Onyx.Vpn {
     internal static class Program {
         [STAThread]
         static int Main(string[] args) {
-            SecurityShield.Initialize();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;

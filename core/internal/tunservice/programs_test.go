@@ -422,7 +422,7 @@ func TestTheProgramsChangeWhileTheTUNRuns(t *testing.T) {
 	if reply := roundTrip(t, other, tunapi.Message{Type: tunapi.TypePrograms}); reply.Type != tunapi.TypeError {
 		t.Fatalf("another client changed the programs: %+v", reply)
 	}
-	if !strings.Contains(sess.trusted[1], "arman-vpn-core") {
+	if len(sess.trusted) < 2 || !strings.HasSuffix(sess.trusted[1], "firefox-vpn-core.exe") {
 		t.Fatalf("trusted %v", sess.trusted)
 	}
 	roundTrip(t, c, tunapi.Message{Type: tunapi.TypeClose})
