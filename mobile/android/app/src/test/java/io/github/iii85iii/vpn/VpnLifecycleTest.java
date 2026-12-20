@@ -15,4 +15,15 @@ public final class VpnLifecycleTest {
         VpnLifecycle flow=new VpnLifecycle();CountDownLatch release=new CountDownLatch(1);AtomicInteger starts=new AtomicInteger();ExecutorService pool=Executors.newFixedThreadPool(6);
         try{for(int n=0;n<12;n++)pool.submit(()->{try{release.await();if(flow.start())starts.incrementAndGet();}catch(InterruptedException e){Thread.currentThread().interrupt();}});release.countDown();pool.shutdown();assertTrue(pool.awaitTermination(2,TimeUnit.SECONDS));assertEquals(1,starts.get());}finally{pool.shutdownNow();}
     }
+    @org.junit.Test public void adaptivePolling(){
+        VpnLifecycle vpn=new VpnLifecycle();
+        org.junit.Assert.assertEquals(5000,vpn.pollDelay(false));
+        org.junit.Assert.assertEquals(500,vpn.pollDelay(true));
+        vpn.start();
+        org.junit.Assert.assertEquals(500,vpn.pollDelay(false));
+        vpn.activate();
+        org.junit.Assert.assertEquals(2000,vpn.pollDelay(false));
+        vpn.stop();
+        org.junit.Assert.assertEquals(500,vpn.pollDelay(false));
+    }
 }

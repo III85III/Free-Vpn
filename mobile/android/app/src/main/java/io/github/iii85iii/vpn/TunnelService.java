@@ -91,7 +91,7 @@ public final class TunnelService extends VpnService {
                         }
                         if (!verified) probeIfNeeded();
                     }
-                    handler.postDelayed(this, 3000);
+                    handler.postDelayed(this, statusRead && verified && offStreak==0 ? 8000 : 3000);
                 }
             });
         });
@@ -115,6 +115,7 @@ public final class TunnelService extends VpnService {
         error="";showNotification();
         CoreRuntime.IO.execute(()->{
             try {
+                if(VpnService.prepare(this)!=null)throw new SecurityException("VPN permission required. Open ONYX and tap Connect.");
                 CoreRuntime.ensure(this);
                 if(stopping.get())return;
                 synchronized(networkLock){

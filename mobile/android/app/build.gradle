@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.iii85iii.vpn'
         minSdk 26
         targetSdk 34
-        versionCode = (project.findProperty('versionCodeOverride') ?: '23064').toInteger()
-        versionName = project.findProperty('versionNameOverride') ?: '1.1.34'
+        versionCode = (project.findProperty('versionCodeOverride') ?: '23065').toInteger()
+        versionName = project.findProperty('versionNameOverride') ?: '1.1.36'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildTypes { release { minifyEnabled false } }

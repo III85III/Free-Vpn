@@ -81,6 +81,7 @@ public final class MainActivity extends Activity {
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        permissionPending=state!=null&&state.getBoolean("permissionPending");
         // Allow screenshots and screen recordings as requested
         // getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         try{body=Typeface.createFromAsset(getAssets(),"fonts/Lato-Regular.ttf");}catch(Exception ignored){}
@@ -181,7 +182,7 @@ public final class MainActivity extends Activity {
         startTunnelCheck(getIntent());
         CoreRuntime.IO.execute(()->{try{CoreRuntime.ensure(this);main.post(()->{if(isDestroyed())return;ready=true;feedback.setText("");showPage(page);if(visible){poll();showAccountIntro();checkForUpdates(false);}});}catch(Exception failure){main.post(()->{if(!isDestroyed()){String msg=failure.getMessage()!=null?failure.getMessage():"engine failure";feedback.setText("Local engine: "+msg);}});}});
     }
-    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("page",page);}
+    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("page",page);state.putBoolean("permissionPending",permissionPending);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);startTunnelCheck(intent);}
     private void startTunnelCheck(Intent intent){if(BuildConfig.DEBUG&&intent!=null){if(intent.getBooleanExtra("qa_tun",false)){Intent permission=VpnService.prepare(this);if(permission==null)startForegroundService(new Intent(this,TunnelService.class).putExtra("qa_tun",true));else startActivityForResult(permission,185);}if(intent.getBooleanExtra("qa_update",false))startActivity(new Intent(this,UpdateActivity.class).putExtra("qa_update",true));}}
     private boolean pendingTelegramProxyActivation = false;
@@ -720,7 +721,22 @@ public final class MainActivity extends Activity {
             .setNeutralButton("Privacy details",(dialog,which)->openDocument("privacy"))
             .setPositiveButton("Agree and continue",(dialog,which)->{getPreferences(MODE_PRIVATE).edit().putInt("vpn_disclosure",1).apply();requestVpnPermission();}).show();
     }
-    private void requestVpnPermission(){Intent permission=VpnService.prepare(this);if(permission!=null)startActivityForResult(permission,85);else startTunnel();}
+    private boolean permissionPending;
+    private void permissionFailure(){
+        permissionPending=false;
+        String message="VPN permission unavailable. Check your VPN settings and tap Connect to retry.";
+        feedback.setText(message);
+        Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+    }
+    private void requestVpnPermission(){
+        if(permissionPending)return;
+        try{
+            Intent permission=VpnService.prepare(this);
+            if(permission==null){startTunnel();return;}
+            permissionPending=true;
+            startActivityForResult(permission,85);
+        }catch(RuntimeException unavailable){permissionFailure();}
+    }
     private void openDocument(String name){startActivity(new Intent(this,InformationActivity.class).putExtra("document",name));}
     private void showAccountIntro(){
         android.content.SharedPreferences prefs=getSharedPreferences("interface",MODE_PRIVATE);
@@ -738,14 +754,28 @@ public final class MainActivity extends Activity {
     private void startTunnel(){
         TunnelService.error = "";
         status = new JSONObject();
-        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},86);
         Intent intent=new Intent(this,TunnelService.class);startForegroundService(intent);feedback.setText("Starting the VPN connection\u2026");if(statusText!=null){statusText.setText("Connecting\u2026");power.setText("Cancel connection");}main.postDelayed(this::poll,100);
+        if(Build.VERSION.SDK_INT>=33&&!getPreferences(MODE_PRIVATE).getBoolean("askedNotifications",false)
+            &&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications",true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},86);
+        }
     }
-    @Override protected void onActivityResult(int request,int result,Intent value){super.onActivityResult(request,result,value);if(BuildConfig.DEBUG&&request==185&&result==RESULT_OK)startForegroundService(new Intent(this,TunnelService.class).putExtra("qa_tun",true));if(request==85){if(result==RESULT_OK)startTunnel();else feedback.setText("VPN permission was not granted. Your connection is unchanged.");}}
+    @Override protected void onActivityResult(int request,int result,Intent value){
+        super.onActivityResult(request,result,value);
+        if(BuildConfig.DEBUG&&request==185&&result==RESULT_OK)startForegroundService(new Intent(this,TunnelService.class).putExtra("qa_tun",true));
+        if(request==85&&permissionPending){
+            permissionPending=false;
+            try{
+                if(result==RESULT_OK&&VpnService.prepare(this)==null)startTunnel();
+                else permissionFailure();
+            }catch(RuntimeException unavailable){permissionFailure();}
+        }
+    }
     private final Runnable pollAgain=this::poll;
     private void poll(){
         if(!visible||!ready||polling)return;polling=true;
-        CoreRuntime.IO.execute(()->{try{JSONObject value=CoreRuntime.request("GET","/api/status",null,4000);main.post(()->{if(!isDestroyed()){status=value;updateHome();}});}catch(Exception ignored){main.post(()->{if(!isDestroyed()){status=new JSONObject();updateHome();feedback.setText("Connection status is unavailable. Check the VPN notification or try again.");}});}finally{main.post(()->{polling=false;if(visible&&!isDestroyed()){main.removeCallbacks(pollAgain);main.postDelayed(pollAgain,checkingAccount||TunnelService.lifecycle.phase()==VpnLifecycle.Phase.STARTING||TunnelService.lifecycle.phase()==VpnLifecycle.Phase.STOPPING?350:1000);}});}});
+        CoreRuntime.IO.execute(()->{try{JSONObject value=CoreRuntime.request("GET","/api/status",null,4000);main.post(()->{if(!isDestroyed()){status=value;updateHome();}});}catch(Exception ignored){main.post(()->{if(!isDestroyed()){status=new JSONObject();updateHome();feedback.setText("Connection status is unavailable. Check the VPN notification or try again.");}});}finally{main.post(()->{polling=false;if(visible&&!isDestroyed()){main.removeCallbacks(pollAgain);main.postDelayed(pollAgain,TunnelService.lifecycle.pollDelay(checkingAccount));}});}});
     }
     private boolean verified(){return ConnectionTruth.verified(TunnelService.active,status,TunnelService.startedAt);}
     private void startDotPulse(){

@@ -10,9 +10,9 @@ public final class UpdateReceiver extends BroadcastReceiver {
         if(result!=null){
             String action=result.getAction();
             if(Intent.ACTION_BOOT_COMPLETED.equals(action)
-                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
-                || "android.intent.action.QUICKBOOT_POWERON".equals(action)
-                || "com.htc.intent.action.QUICKBOOT_POWERON".equals(action)){
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
+                String mode=context.getSharedPreferences("vpn_prefs",Context.MODE_PRIVATE).getString("service_mode","off");
+                if(!"proxy".equals(mode))return;
                 try{
                     Intent service=new Intent(context,TunnelService.class).setAction(TunnelService.START_PROXY);
                     if(Build.VERSION.SDK_INT>=26){context.startForegroundService(service);}else{context.startService(service);}

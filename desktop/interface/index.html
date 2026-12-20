@@ -2128,7 +2128,7 @@
 
 
 
-    const staticWallpaper = location.hostname === 'onyx.local';
+    const staticWallpaper = ['onyx.local','appassets.androidplatform.net'].includes(location.hostname);
     if (staticWallpaper) document.documentElement.style.setProperty('--pulse-animation', 'none');
 
     class LuxuryChronometerCanvas {
