@@ -8,14 +8,14 @@
 
 ONYX is a VPN client for Windows and Android that uses Mozilla account sign-in. The Windows dashboard brings connection status, server selection and traffic into one view. On Android, tap Connect and approve the system VPN request on first use.
 
-## Download ONYX — 1.1.36
+## Download ONYX
 
-[Release notes and signing details](https://github.com/III85III/ONYX/releases/tag/v1.1.36) · [SHA-256 checksums](https://github.com/III85III/ONYX/releases/download/v1.1.36/SHA256SUMS.txt)
+[Release notes, checksums and signing details](https://github.com/III85III/Free-Vpn/releases)
 
 | Platform | Download | Open |
 | --- | --- | --- |
-| Windows x64 | **[ONYX for Windows](https://github.com/III85III/ONYX/releases/latest/download/ONYX-VPN-Setup.exe)** · [Portable ZIP](https://github.com/III85III/ONYX/releases/latest/download/ONYX-Windows-x64.zip) | Run Setup, then open **ONYX VPN** from your desktop. The dashboard uses Microsoft Edge WebView2 Runtime. |
-| Android 8.0+ | **[ONYX for Android](https://github.com/III85III/ONYX/releases/latest/download/ONYX-VPN.apk)** | Open the downloaded APK on your phone. |
+| Windows x64 | **[ONYX for Windows](https://github.com/III85III/Free-Vpn/releases/download/v1.1.36/ONYX-VPN-Setup.exe)** · [Portable ZIP](https://github.com/III85III/Free-Vpn/releases/download/v1.1.36/ONYX-Windows-x64.zip) | Run Setup, then open **ONYX VPN** from your desktop. The dashboard uses Microsoft Edge WebView2 Runtime. |
+| Android 8.0+ | **[ONYX for Android](https://github.com/III85III/Free-Vpn/releases/download/v1.1.36/ONYX-VPN.apk)** | Open the downloaded APK on your phone. |
 
 ## Connection controls
 
@@ -30,4 +30,4 @@ Network ad blocking filters known advertising and tracking domains. YouTube vide
 - [Windows client](desktop) · Build with `desktop/Build.ps1` on Windows with .NET Framework 4.8.
 - [Android client](mobile/android) · See the [Android build guide](mobile/android/BUILDING.md).
 - [Shared Go engine](core) · [GPLv3 license](licenses/GPL-3.0.txt) and [dependency notices](licenses/NOTICE.txt).
-- [Release notes](https://github.com/III85III/ONYX/releases) · [Telegram](https://t.me/cabicy)
+- [Release notes](https://github.com/III85III/Free-Vpn/releases) · [Telegram](https://t.me/cabicy)

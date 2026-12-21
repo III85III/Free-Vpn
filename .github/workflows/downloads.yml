@@ -1,0 +1,30 @@
+name: Refresh ONYX downloads
+on:
+  release:
+    types: [published, edited, deleted, unpublished]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: onyx-downloads
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 .github/downloads.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish changed links
+        run: |
+          git add .github/README.md README*.md
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh ONYX direct downloads"
+          git push origin HEAD:main
