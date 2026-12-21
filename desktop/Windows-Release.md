@@ -1,6 +1,6 @@
 # ONYX Windows 1.1.36
 
-This is a local Windows test build. The GitHub update feed is unchanged. The desktop and installer stay at normal user integrity. A missing, inaccessible or legacy tunnel service triggers a Windows UAC request for onyx-tun.exe. The initiating Windows SID is passed to the service installer. The desktop checks for the running service and opens its named pipe with limited permissions. An explicit Repair VPN can reinstall it.
+The desktop and installer stay at normal user integrity. A missing, inaccessible or legacy tunnel service triggers a Windows UAC request for onyx-tun.exe. The initiating Windows SID is passed to the service installer. The desktop checks for the running service and opens its named pipe with limited permissions. An explicit Repair VPN can reinstall it.
 
 ## Build from a trusted checkout on Windows x64
 

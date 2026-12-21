@@ -6,9 +6,11 @@
 
 <p align="center">Obsidian tones. Brushed silver. Your connection at a glance.</p>
 
-ONYX is a VPN client for Windows and Android that uses Mozilla account sign-in. The Windows dashboard brings connection status, server selection and traffic into one view. Android 1.1.26 uses the native ONYX interface. The Android source also includes the shared dashboard for the next signed update.
+ONYX is a VPN client for Windows and Android that uses Mozilla account sign-in. The Windows dashboard brings connection status, server selection and traffic into one view. On Android, tap Connect and approve the system VPN request on first use.
 
-## Download ONYX
+## Download ONYX — 1.1.36
+
+[Release notes and signing details](https://github.com/III85III/ONYX/releases/tag/v1.1.36) · [SHA-256 checksums](https://github.com/III85III/ONYX/releases/download/v1.1.36/SHA256SUMS.txt)
 
 | Platform | Download | Open |
 | --- | --- | --- |
